@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduQuest | Gamified Student Portal</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght=700;900&family=Cairo:wght=400;700;900&family=Poppins:wght=300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Core Configurations */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', 'Cairo', sans-serif; }
+        :root {
+            --currency-suffix: " EduCoins";
+            --bg-dark: #06070a;
+            --card-bg: #0f121d;
+            --navbar-bg: rgba(6, 7, 10, 0.8);
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff0055;
+            --neon-purple: #9d4edd;
+            --neon-green: #390099;
+            --true-green: #38b000;
+            --text-white: #ffffff;
+            --text-muted: #8fa0b5;
+            --border-color: rgba(0, 243, 255, 0.15);
+        }
+        body { background-color: var(--bg-dark); color: var(--text-white); overflow-x: hidden; }
+
+        /* RTL Setup */
+        body.rtl { direction: rtl; }
+        body.rtl .nav-links { padding-right: 0; }
+        body.rtl .login-box { direction: rtl; }
+
+        /* Auth/Login Overlay Screen */
+        .auth-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(6, 7, 10, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.5s ease;
+        }
+        .login-box {
+            background: var(--card-bg);
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+            padding: 40px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+        }
+        .login-box h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 32px;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+        .login-box h2 span { color: var(--neon-cyan); text-shadow: 0 0 15px var(--neon-cyan); }
+        .login-box p { color: var(--text-muted); font-size: 14px; margin-bottom: 30px; }
+        
+        .input-group { position: relative; margin-bottom: 20px; }
+        .login-input {
+            width: 100%;
+            padding: 14px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+            transition: 0.3s;
+        }
+        .login-input:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+        }
+        .error-msg {
+            color: var(--neon-pink);
+            font-size: 13px;
+            margin-top: -10px;
+            margin-bottom: 15px;
+            display: none;
+            text-shadow: 0 0 5px rgba(255,0,85,0.3);
+        }
+
+        /* Page Management */
+        .page { display: none; }
+        .page.active-page { display: block; animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Premium Navbar */
+        .navbar { display: flex; justify-content: space-between; align-items: center; padding: 20px 8%; background-color: var(--navbar-bg); backdrop-filter: blur(15px); position: fixed; width: 100%; top: 0; z-index: 1000; border-bottom: 1px solid var(--border-color); }
+        .logo { font-family: 'Orbitron', sans-serif; font-size: 26px; font-weight: 900; letter-spacing: 2px; }
+        .logo span { color: var(--neon-cyan); text-shadow: 0 0 15px var(--neon-cyan); }
+        .nav-links { display: flex; list-style: none; }
+        .nav-links li { margin: 0 20px; }
+        .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 15px; font-weight: 500; transition: 0.3s ease; }
+        .nav-links a:hover, .nav-links a.active { color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan); }
+
+        /* Live Wallet Component */
+        .wallet-bar { display: flex; align-items: center; background: rgba(255, 255, 255, 0.03); padding: 8px 18px; border-radius: 8px; border: 1px solid rgba(0, 243, 255, 0.2); font-size: 14px; font-weight: bold; color: #ffca3a; text-shadow: 0 0 10px rgba(255, 202, 58, 0.3); }
+
+        .btn-lang { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text-white); padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.3s; margin-left: 10px; }
+        .btn-lang:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+
+        /* Hero Section */
+        .hero-section { height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; position: relative; background: radial-gradient(circle at center, rgba(0, 243, 255, 0.08) 0%, var(--bg-dark) 70%); }
+        .hero-content { z-index: 2; padding: 0 20px; }
+        .hero-badge { background: rgba(0, 243, 255, 0.05); border: 1px solid var(--neon-cyan); color: var(--neon-cyan); padding: 6px 18px; border-radius: 50px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; display: inline-block; margin-bottom: 25px; }
+        .hero-content h1 { font-size: 64px; font-weight: 800; line-height: 1.2; margin-bottom: 20px; }
+        .hero-content h1 span { color: var(--neon-cyan); text-shadow: 0 0 25px rgba(0, 243, 255, 0.5); }
+        .hero-content p { font-size: 18px; color: var(--text-muted); max-width: 700px; margin: 0 auto 40px auto; line-height: 1.8; }
+        
+        .btn-main { background: linear-gradient(45deg, #00c6ff, #0072ff); color: var(--text-white); border: none; padding: 14px 35px; font-size: 16px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: 0.3s; box-shadow: 0 5px 20px rgba(0, 114, 255, 0.4); }
+        .btn-main:hover { transform: translateY(-3px); box-shadow: 0 5px 25px var(--neon-cyan); }
+
+        /* Container & Grid */
+        .portal-container { padding: 140px 8% 100px 8%; min-height: 85vh; }
+        .main-title { font-family: 'Orbitron', 'Cairo', sans-serif; font-size: 42px; text-align: center; margin-bottom: 15px; }
+        .main-title span { color: var(--neon-pink); text-shadow: 0 0 15px rgba(255, 0, 85, 0.4); }
+        .main-title span.purple-neon { color: var(--neon-purple); text-shadow: 0 0 15px rgba(157, 78, 221, 0.4); }
+        .section-subtitle { text-align: center; color: var(--text-muted); font-size: 16px; max-width: 600px; margin: 0 auto 60px auto; line-height: 1.6; }
+        
+        .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 35px; }
+        
+        .service-card { background: var(--card-bg); border: 1px solid rgba(255, 255, 255, 0.03); padding: 40px 30px; border-radius: 16px; position: relative; transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1); }
+        .service-card:hover { transform: translateY(-10px); border-color: var(--neon-cyan); box-shadow: 0 15px 35px rgba(0, 243, 255, 0.08); }
+        .card-icon { font-size: 45px; margin-bottom: 25px; }
+        .service-card h3 { font-size: 22px; margin-bottom: 15px; font-weight: 600; }
+        .service-card p { color: var(--text-muted); font-size: 14px; line-height: 1.7; margin-bottom: 25px; }
+        .card-link { color: var(--neon-cyan); text-decoration: none; font-weight: 600; font-size: 14px; transition: 0.3s; margin: 0 10px; }
+        
+        /* Hearts & Items Badges */
+        .stats-row { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 13px; font-weight: bold; }
+        .hearts-display { color: #ff4d6d; letter-spacing: 1px; }
+        .items-display { color: #b5179e; }
+
+        /* Games Boxes */
+        .game-box { background: #030406; border: 2px solid var(--neon-cyan); padding: 25px; border-radius: 12px; margin-top: 20px; display: none; text-align: center; position: relative; transition: all 0.3s ease; }
+        .game-box h4 { font-family: 'Orbitron', 'Cairo', sans-serif; color: var(--neon-cyan); margin-bottom: 15px; font-size: 18px; }
+        .game-btn { background: var(--card-bg); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 12px 20px; margin: 8px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; display: inline-block; width: 85%; max-width: 400px; }
+        .game-btn:hover { border-color: var(--neon-cyan); background: rgba(0, 243, 255, 0.1); box-shadow: 0 0 10px rgba(0, 243, 255, 0.2); }
+        .btn-card-play { background: transparent; border: 1px solid var(--neon-cyan); color: var(--neon-cyan); padding: 10px 22px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-card-play:hover { background: var(--neon-cyan); color: var(--bg-dark); box-shadow: 0 0 15px var(--neon-cyan); }
+        
+        /* Inline Feedback Banner UI */
+        .feedback-banner { font-size: 16px; font-weight: bold; padding: 10px; margin: 10px linear; border-radius: 6px; display: none; text-shadow: 0 0 10px rgba(255,255,255,0.2); animation: popIn 0.3s ease; }
+        .feedback-banner.success-banner { background: rgba(56, 176, 0, 0.15); border: 1px solid var(--true-green); color: var(--true-green); box-shadow: 0 0 15px rgba(56, 176, 0, 0.2); }
+        .feedback-banner.wrong-banner { background: rgba(255, 0, 85, 0.15); border: 1px solid var(--neon-pink); color: var(--neon-pink); box-shadow: 0 0 15px rgba(255, 0, 85, 0.2); }
+        
+        /* Shake Animation for Wrong Answers */
+        .shake-animation { animation: shake 0.4s ease-in-out; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        /* Special Skip Power-up Button */
+        .btn-skip-powerup { display: none; background: linear-gradient(45deg, #3a0ca3, #7209b7); color: #fff; border: 1px solid #b5179e; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 15px; width: 85%; max-width: 400px; transition: 0.3s; }
+        .btn-skip-powerup:hover { box-shadow: 0 0 15px #b5179e; transform: scale(1.02); }
+
+        .score-text { font-size: 17px; font-weight: bold; color: var(--neon-cyan); margin-top: 15px; }
+
+        /* Game Over Component & Buttons Layout */
+        .game-over-screen { display: none; background: rgba(15, 18, 29, 0.98); border: 2px solid var(--neon-pink); border-radius: 10px; padding: 20px; text-align: center; }
+        .game-over-screen h5 { color: var(--neon-pink); font-size: 24px; font-weight: bold; margin-bottom: 10px; font-family: 'Orbitron', 'Cairo', sans-serif; }
+        
+        .game-over-actions { display: flex; flex-direction: column; gap: 10px; align-items: center; margin-top: 15px; }
+        @media(min-width: 400px) {
+            .game-over-actions { flex-direction: row; justify-content: center; }
+        }
+        
+        .btn-retry { background: linear-gradient(45deg, #ff0055, #ff5500); border: none; color: white; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 13px; }
+        .btn-retry:hover { transform: scale(1.05); box-shadow: 0 0 20px var(--neon-pink); }
+        
+        .btn-reset-match { background: linear-gradient(45deg, #00f3ff, #0072ff); border: none; color: white; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 13px; }
+        .btn-reset-match:hover { transform: scale(1.05); box-shadow: 0 0 20px var(--neon-cyan); }
+
+        /* Shop Elements */
+        .shop-card { border: 1px solid rgba(157, 78, 221, 0.2); background: linear-gradient(145deg, #0f121d, #070910); }
+        .shop-card:hover { border-color: var(--neon-purple); box-shadow: 0 15px 35px rgba(157, 78, 221, 0.15); }
+        
+        .currency-value::before { content: "💰 "; }
+        .currency-value::after { content: var(--currency-suffix); }
+        .price-tag { font-size: 16px; font-weight: 900; margin-bottom: 20px; color: #ffca3a; }
+        
+        .btn-buy { background: linear-gradient(45deg, #9d4edd, #7b2cbf); color: white; border: none; padding: 12px; width: 100%; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-buy:hover { transform: translateY(-2px); box-shadow: 0 0 15px var(--neon-purple); }
+
+        footer { text-align: center; padding: 40px; background: #030406; border-top: 1px solid rgba(255, 255, 255, 0.02); font-size: 13px; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <!-- GMAIL AUTH OVERLAY -->
+    <div id="auth-screen" class="auth-overlay">
+        <div class="login-box">
+            <h2>Edu<span>Quest</span></h2>
+            <p id="login-desc" data-en="Enter your Gmail to access the student portal" data-ar="أدخل بريدك الإلكتروني (Gmail) للوصول إلى البوابة">Enter your Gmail to access the student portal</p>
+            
+            <div class="input-group">
+                <input type="text" id="user-gmail" class="login-input" placeholder="example@gmail.com">
+            </div>
+            <div id="login-error" class="error-msg" data-en="❌ Invalid Gmail! Must contain '@' and '.'" data-ar="❌ بريد غير صحيح! يجب أن يحتوي على '@' ونقطة '.'">❌ Invalid Gmail! Must contain '@' and '.'</div>
+            
+            <button class="btn-main" style="width: 100%;" onclick="validateAndLogin()" data-en="Enter Academy 🚀" data-ar="دخول الأكاديمية 🚀">Enter Academy 🚀</button>
+        </div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo">Edu<span>Quest</span></div>
+        <ul class="nav-links">
+            <li><a href="#" class="nav-btn active" onclick="switchPage('home', this)" data-en="Home" data-ar="الرئيسية">Home</a></li>
+            <li><a href="#" class="nav-btn" onclick="switchPage('services', this)" data-en="Digital Services" data-ar="الخدمات الرقمية">Digital Services</a></li>
+            <li><a href="#" class="nav-btn" onclick="switchPage('smart-learning', this)" data-en="Smart Learning" data-ar="التعلم الذكي">Smart Learning</a></li>
+            <li><a href="#" class="nav-btn" onclick="switchPage('shop', this)" data-en="EduShop 🛒" data-ar="المتجر الطلابى 🛒">EduShop 🛒</a></li>
+        </ul>
+        
+        <div class="nav-controls" style="display: flex; align-items: center;">
+            <div class="wallet-bar" id="nav-edu-tokens">🪙 0 EduCoins</div>
+            <button class="btn-lang" onclick="toggleLanguage()">العربية</button>
+        </div>
+    </nav>
+
+    <!-- 1. HOME SECTION -->
+    <div id="home" class="page active-page">
+        <header class="hero-section">
+            <div class="hero-content">
+                <div class="hero-badge" data-en="⚡ THE FUTURE OF DIGITAL EDUCATION" data-ar="⚡ مستقبل التعليم الرقمي">⚡ THE FUTURE OF DIGITAL EDUCATION</div>
+                <h1 data-en="Empowering Education Through <span>Innovation</span>" data-ar="تمكين التعليم من خلال <span>الابتكار</span>">Empowering Education Through <span>Innovation</span></h1>
+                <p data-en="Welcome to the next generation student portal. Play games, earn unified EduCoins, and buy vital quiz items from the shop." data-ar="مرحباً بك في بوابة طلاب الجيل القادم. أجب على التحديات، واكسب عملات موحدة، واشحن محاولاتك أو بطاقات التخطي من المتجر.">Welcome to the next generation student portal. Play games, earn unified EduCoins, and buy vital quiz items from the shop.</p>
+                <div class="hero-btns">
+                    <button class="btn-main" onclick="switchPage('services')" data-en="Explore Portal" data-ar="استكشف البوابة">Explore Portal</button>
+                </div>
+            </div>
+        </header>
+    </div>
+
+    <!-- 2. DIGITAL SERVICES SECTION -->
+    <div id="services" class="page">
+        <section class="portal-container">
+            <h2 class="main-title" data-en="Digital Egypt <span>Services</span>" data-ar="خدمات <span>مصر الرقمية</span>">Digital Egypt <span>Services</span></h2>
+            <p class="section-subtitle" data-en="Access core educational platforms and official smart student services." data-ar="الوصول إلى المنصات التعليمية الأساسية والخدمات الطلابية الرسمية الذكية.">Access core educational platforms and official smart student services.</p>
+            
+            <div class="services-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); max-width: 900px; margin: 0 auto;">
+                <!-- Ministry of Education -->
+                <div class="service-card" style="text-align: center;">
+                    <div class="card-icon">🏛️</div>
+                    <h3 data-en="Ministry of Education" data-ar="وزارة التربية والتعليم">Ministry of Education</h3>
+                    <p data-en="Direct access to official announcements, examination schedules, and national curricula updates." data-ar="الوصول المباشر إلى البيانات الرسمية، جداول الامتحانات، وتحديثات المناهج الدراسية.">Direct access to official announcements, examination schedules, and national curricula updates.</p>
+                    <a href="https://moe.gov.eg" target="_blank" class="card-link" data-en="Visit Platform →" data-ar="زيارة المنصة ←">Visit Platform →</a>
+                </div>
+
+                <!-- Digital Egypt -->
+                <div class="service-card" style="text-align: center;">
+                    <div class="card-icon">🇪🇬</div>
+                    <h3 data-en="Digital Egypt" data-ar="مصر الرقمية">Digital Egypt</h3>
+                    <p data-en="Access to digital governmental services, citizenship facilities, and official smart portal connections." data-ar="بوابة مصر الرقمية للوصول إلى الخدمات الحكومية والطلبات الإلكترونية والمعاملات الذكية لجميع المواطنين.">Access to digital governmental services, citizenship facilities, and official smart portal connections.</p>
+                    <a href="https://digital.gov.eg" target="_blank" class="card-link" data-en="Visit Portal →" data-ar="زيارة البوابة ←">Visit Portal →</a>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 3. SMART LEARNING SECTION -->
+    <div id="smart-learning" class="page">
+        <section class="portal-container">
+            <h2 class="main-title" data-en="Gamified <span>Academy</span>" data-ar="الأكاديمية <span>التفاعلية</span>">Gamified <span>Academy</span></h2>
+            <p class="section-subtitle" data-en="Answer correctly to earn coins. Use Skip Cards to safely pass questions you don't know!" data-ar="أجب بشكل صحيح لتوليد العملات. استخدم بطاقات التخطي لتجاوز الأسئلة الصعبة دون خسارة قلوب!">Answer correctly to earn coins. Use Skip Cards to safely pass questions you don't know!</p>
+            
+            <div class="services-grid">
+                <!-- Science Quest -->
+                <div class="service-card">
+                    <div class="card-icon">🧪</div>
+                    <h3 data-en="Science Quest" data-ar="تحدي العلوم">Science Quest</h3>
+                    <div class="stats-row">
+                        <span class="hearts-display" id="sci-hearts-text">❤️❤️❤️</span>
+                        <span class="items-display" id="sci-skips-text">⏭️ Skips: 0</span>
+                    </div>
+                    <p data-en="Earns EduCoins on success! Use skips instantly if purchased from the store." data-ar="تمنحك عملات موحدة عند الإجابة الصحيحة! يمكنك تخطي السؤال إذا كنت تملك بطاقات.">Earns EduCoins on success! Use skips instantly if purchased from the store.</p>
+                    <button class="btn-card-play" onclick="openGame('science-game')" data-en="Launch Game" data-ar="تشغيل اللعبة">Launch Game</button>
+                    
+                    <div id="science-game" class="game-box">
+                        <div id="science-play-zone">
+                            <h4 id="science-question">Loading Question...</h4>
+                            <div id="science-answers-container"></div>
+                            
+                            <!-- Inline Feedback for Science -->
+                            <div id="science-feedback" class="feedback-banner"></div>
+
+                            <button id="btn-science-skip" class="btn-skip-powerup" onclick="triggerSkip('science')">Skip Question</button>
+                            <p id="science-status" class="score-text">Match Score: 0 XP</p>
+                        </div>
+                        <div id="science-game-over" class="game-over-screen">
+                            <h5>💥 NO HEARTS LEFT 💥</h5>
+                            <div class="game-over-actions">
+                                <button class="btn-retry" onclick="consumeHeartToContinue('science')" data-en="Try Again (Consumes 1 Heart) 🔄" data-ar="إعادة محاولة المحافظة (يستهلك 1 قلب) 🔄">Try Again (Consumes 1 Heart) 🔄</button>
+                                <button class="btn-reset-match" onclick="fullResetGame('science')" data-en="Restart Match (Full Reset) 🎮" data-ar="بدء مباراة جديدة (تصفير مجاني) 🎮">Restart Match (Full Reset) 🎮</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Math Matrix -->
+                <div class="service-card">
+                    <div class="card-icon">🧮</div>
+                    <h3 data-en="Math Matrix" data-ar="مصفوفة الرياضيات">Math Matrix</h3>
+                    <div class="stats-row">
+                        <span class="hearts-display" id="math-hearts-text">❤️❤️❤️</span>
+                        <span class="items-display" id="math-skips-text">⏭️ Skips: 0</span>
+                    </div>
+                    <p data-en="Earns EduCoins on success! Solve speed operations to level up." data-ar="تمنحك عملات موحدة عند الحل الصحيح! حل المصفوفات الحسابية السريعة الآن.">Earns EduCoins on success! Solve speed operations to level up.</p>
+                    <button class="btn-card-play" onclick="openGame('math-game')" data-en="Launch Game" data-ar="تشغيل اللعبة">Launch Game</button>
+                    
+                    <div id="math-game" class="game-box">
+                        <div id="math-play-zone">
+                            <h4 id="math-prompt-text">Solve: <span id="math-question">...</span></h4>
+                            <input type="number" id="math-answer" style="padding: 8px; border-radius: 4px; border: none; width: 100px; text-align: center; color: black; font-weight: bold; margin-bottom: 10px;">
+                            <br>
+                            <button class="game-btn" style="width: auto; padding: 8px 25px;" onclick="checkMathAnswer()" data-en="Submit" data-ar="إرسال الحل">Submit</button>
+                            
+                            <!-- Inline Feedback for Math -->
+                            <div id="math-feedback" class="feedback-banner"></div>
+
+                            <br>
+                            <button id="btn-math-skip" class="btn-skip-powerup" onclick="triggerSkip('math')">Skip Question</button>
+                            <p id="math-status" class="score-text">Match Score: 0 XP</p>
+                        </div>
+                        <div id="math-game-over" class="game-over-screen">
+                            <h5>💥 NO HEARTS LEFT 💥</h5>
+                            <div class="game-over-actions">
+                                <button class="btn-retry" onclick="consumeHeartToContinue('math')" data-en="Try Again (Consumes 1 Heart) 🔄" data-ar="إعادة محاولة المحافظة (يستهلك 1 قلب) 🔄">Try Again (Consumes 1 Heart) 🔄</button>
+                                <button class="btn-reset-match" onclick="fullResetGame('math')" data-en="Restart Match (Full Reset) 🎮" data-ar="بدء مباراة جديدة (تصفير مجاني) 🎮">Restart Match (Full Reset) 🎮</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 4. EDUSHOP SECTION -->
+    <div id="shop" class="page">
+        <section class="portal-container">
+            <h2 class="main-title"><span class="purple-neon">EduQuest</span> Smart Shop</h2>
+            <p class="section-subtitle" data-en="Spend your EduCoins on vital power-ups and extra lives!" data-ar="استثمر عملاتك الموحدة لشراء محاولات إضافية أو كروت تخطي لتأمين تقدمك!">Spend your EduCoins on vital power-ups and extra lives!</p>
+            
+            <div class="services-grid">
+                <!-- Shop Cards remain unified -->
+                <div class="service-card shop-card">
+                    <div class="card-icon">❤️🧪</div>
+                    <h3 data-en="Science Heart" data-ar="قلب إضافي علوم">Science Heart</h3>
+                    <div class="price-tag" data-en="Cost: " data-ar="التكلفة: "><span class="currency-value">300</span></div>
+                    <button class="btn-buy" onclick="buyItem('heart-sci')" data-en="Purchase" data-ar="شراء الآن">Purchase</button>
+                </div>
+
+                <div class="service-card shop-card">
+                    <div class="card-icon">❤️🧮</div>
+                    <h3 data-en="Math Heart" data-ar="قلب إضافي رياضيات">Math Heart</h3>
+                    <div class="price-tag" data-en="Cost: " data-ar="التكلفة: "><span class="currency-value">300</span></div>
+                    <button class="btn-buy" onclick="buyItem('heart-math')" data-en="Purchase" data-ar="شراء الآن">Purchase</button>
+                </div>
+
+                <div class="service-card shop-card">
+                    <div class="card-icon">⏭️🧪</div>
+                    <h3 data-en="Science Skip Card" data-ar="بطاقة تخطي علوم">Science Skip Card</h3>
+                    <p data-en="Bypasses one hard Science question safely." data-ar="تتخطى سؤال علوم معقد فورا وبأمان دون خسارة قلوب.">Bypasses one hard Science question safely.</p>
+                    <div class="price-tag" data-en="Cost: " data-ar="التكلفة: "><span class="currency-value">200</span></div>
+                    <button class="btn-buy" onclick="buyItem('skip-sci')" data-en="Buy Card" data-ar="شراء البطاقة">Buy Card</button>
+                </div>
+
+                <div class="service-card shop-card">
+                    <div class="card-icon">⏭️🧮</div>
+                    <h3 data-en="Math Skip Card" data-ar="بطاقة تخطي رياضيات">Math Skip Card</h3>
+                    <p data-en="Bypasses one hard Math equation safely." data-ar="تتخطى مسألة رياضيات صعبة فورا وبأمان دون خسارة قلوب.">Bypasses one hard Math equation safely.</p>
+                    <div class="price-tag" data-en="Cost: " data-ar="التكلفة: "><span class="currency-value">200</span></div>
+                    <button class="btn-buy" onclick="buyItem('skip-math')" data-en="Buy Card" data-ar="شراء البطاقة">Buy Card</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <footer>
+        <p>EduQuest Portal © 2026 | Powered by School Champions Group</p>
+    </footer>
+
+    <!-- JS Game & Shop Engine -->
+    <script>
+        let currentLang = 'en';
+        let eduCoins = 0; 
+        
+        let scienceHearts = 3;
+        let mathHearts = 3;
+        let scienceSkips = 0; 
+        let mathSkips = 0;    
+        let currentScienceXP = 0;
+        let currentMathXP = 0;
+
+        let isScienceInitialized = false;
+        let isMathInitialized = false;
+
+        let currentMathNum1 = 0;
+        let currentMathNum2 = 0;
+        let currentMathAnswer = 0;
+
+        const scienceDatabase = {
+            en: [
+                { q: "What is the chemical formula for Water?", a: ["H2O", "CO2", "NaCl", "O2"], correct: 0 },
+                { q: "Which subatomic particle carries a negative charge?", a: ["Proton", "Electron", "Neutron", "Nucleus"], correct: 1 },
+                { q: "What is the primary gas in Earth's atmosphere?", a: ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"], correct: 1 },
+                { q: "Sound waves travel fastest through which medium?", a: ["Air", "Water", "Solids (Steel)", "Vacuum"], correct: 2 }
+            ],
+            ar: [
+                { q: "ما هي الصيغة الكيميائية للماء؟", a: ["H2O", "CO2", "NaCl", "O2"], correct: 0 },
+                { q: "أي الجسيمات التالية في الذرة يحمل شحنة كهربائية سالبة؟", a: ["البروتون", "الإلكترون", "النيوترون", "النواة"], correct: 1 },
+                { q: "ما هو الغاز الأساسي والأكثر وفرة في الغلاف الجوي للأرض؟", a: ["الأكسجين", "النيتروجين", "ثاني أكسيد الكربون", "الهيدروجين"], correct: 1 },
+                { q: "تنتقل الموجات الصوتية بأسرع ما يمكن عبر أي وسط؟", a: ["الهواء", "الماء", "الأجسام الصلبة (الحديد)", "الفراغ"], correct: 2 }
+            ]
+        };
+
+        let currentScienceIndex = 0;
+
+        function validateAndLogin() {
+            const inputVal = document.getElementById('user-gmail').value.trim();
+            const errorElement = document.getElementById('login-error');
+
+            if (inputVal.includes('@') && inputVal.includes('.')) {
+                errorElement.style.display = 'none';
+                document.getElementById('auth-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('auth-screen').style.display = 'none';
+                }, 500);
+            } else {
+                errorElement.style.display = 'block';
+            }
+        }
+
+        function getCurrencyText(amount) {
+            return `🪙 ${amount} EduCoins`;
+        }
+
+        function updateWalletUI() {
+            document.getElementById('nav-edu-tokens').innerText = getCurrencyText(eduCoins);
+            document.getElementById('sci-hearts-text').innerText = "❤️".repeat(scienceHearts) || "💔 No Hearts";
+            document.getElementById('math-hearts-text').innerText = "❤️".repeat(mathHearts) || "💔 No Hearts";
+            document.getElementById('sci-skips-text').innerText = `⏭️ Skips: ${scienceSkips}`;
+            document.getElementById('math-skips-text').innerText = `⏭️ Skips: ${mathSkips}`;
+
+            updateSkipButtonVisibilityOnPage();
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'ar' : 'en';
+            const body = document.body;
+            const langBtn = document.querySelector('.btn-lang');
+            body.classList.toggle('rtl', currentLang === 'ar');
+            langBtn.innerText = currentLang === 'en' ? "العربية" : "English";
+
+            document.querySelectorAll('[data-en]').forEach(el => {
+                const spanChild = el.querySelector('.currency-value');
+                if (spanChild) {
+                    const textNode = el.getAttribute(`data-${currentLang}`);
+                    el.innerHTML = textNode;
+                    el.appendChild(spanChild);
+                } else {
+                    el.innerHTML = el.getAttribute(`data-${currentLang}`);
+                }
+            });
+            if(document.getElementById('science-game').style.display === 'block') loadScienceQuestion();
+            updateWalletUI();
+        }
+
+        function switchPage(pageId, element) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active-page'));
+            document.getElementById(pageId).classList.add('active-page');
+            document.querySelectorAll('.nav-links a').forEach(link => link.classList.remove('active'));
+            
+            if(!element) {
+                const targetBtn = document.querySelector(`.nav-links a[onclick*="${pageId}"]`);
+                if(targetBtn) targetBtn.classList.add('active');
+            } else {
+                element.classList.add('active');
+            }
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            updateWalletUI();
+        }
+
+        function openGame(gameId) {
+            document.querySelectorAll('.game-box').forEach(box => box.style.display = 'none');
+            document.getElementById(gameId).style.display = 'block';
+            
+            if(gameId === 'math-game') {
+                if(mathHearts <= 0) showGameOver('math');
+                else {
+                    document.getElementById('math-play-zone').style.display = 'block';
+                    document.getElementById('math-game-over').style.display = 'none';
+                    if(!isMathInitialized) {
+                        generateMathQuestion();
+                    }
+                }
+            }
+            if(gameId === 'science-game') {
+                if(scienceHearts <= 0) showGameOver('science');
+                else {
+                    document.getElementById('science-play-zone').style.display = 'block';
+                    document.getElementById('science-game-over').style.display = 'none';
+                    if(!isScienceInitialized) {
+                        currentScienceIndex = Math.floor(Math.random() * scienceDatabase.en.length);
+                        isScienceInitialized = true;
+                    }
+                    loadScienceQuestion();
+                }
+            }
+            updateWalletUI(); 
+        }
+
+        function showGameOver(type) {
+            if(type === 'science') {
+                document.getElementById('science-play-zone').style.display = 'none';
+                document.getElementById('science-game-over').style.display = 'block';
+            } else {
+                document.getElementById('math-play-zone').style.display = 'none';
+                document.getElementById('math-game-over').style.display = 'block';
+            }
+        }
+
+        /* دالة لإظهار الأنيميشن التفاعلي داخل اللعبة */
+        function triggerFeedbackBanner(boxId, bannerId, status) {
+            const banner = document.getElementById(bannerId);
+            const gameBox = document.getElementById(boxId);
+
+            banner.className = "feedback-banner"; // تصفير الكلاسات
+            gameBox.classList.remove('shake-animation');
+
+            if(status === 'correct') {
+                banner.classList.add('success-banner');
+                banner.innerText = currentLang === 'en' ? "🎉 Correct! +50 EduCoins" : "🎉 إجابة صحيحة! +50 عملة";
+            } else {
+                banner.classList.add('wrong-banner');
+                banner.innerText = currentLang === 'en' ? "❌ Wrong! Lost 1 Heart" : "❌ خطأ! خسرت 1 قلب";
+                
+                // أنيميشن الاهتزاز عند الخطأ
+                setTimeout(() => { gameBox.classList.add('shake-animation'); }, 10);
+            }
+
+            banner.style.display = "block";
+
+            // إخفاء التنبيه تلقائياً بعد ثانيتين وتحديث السؤال
+            setTimeout(() => {
+                banner.style.display = "none";
+                if(status === 'correct' || (status === 'wrong' && ((boxId === 'science-game' && scienceHearts > 0) || (boxId === 'math-game' && mathHearts > 0)))) {
+                    if(boxId === 'science-game') {
+                        currentScienceIndex = Math.floor(Math.random() * scienceDatabase.en.length);
+                        loadScienceQuestion();
+                    } else {
+                        generateMathQuestion();
+                    }
+                }
+            }, 1800);
+        }
+
+        // --- محرك العلوم ---
+        function loadScienceQuestion() {
+            const qData = scienceDatabase[currentLang][currentScienceIndex];
+            document.getElementById('science-question').innerText = qData.q;
+            const container = document.getElementById('science-answers-container');
+            container.innerHTML = '';
+
+            qData.a.forEach((ans, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'game-btn';
+                btn.innerText = ans;
+                btn.onclick = () => checkScienceAnswer(index);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkScienceAnswer(selectedIndex) {
+            const qData = scienceDatabase[currentLang][currentScienceIndex];
+            if(selectedIndex === qData.correct) {
+                eduCoins += 50;
+                currentScienceXP += 10;
+                triggerFeedbackBanner('science-game', 'science-feedback', 'correct');
+            } else {
+                scienceHearts--;
+                triggerFeedbackBanner('science-game', 'science-feedback', 'wrong');
+            }
+            
+            setTimeout(() => {
+                if(scienceHearts <= 0) {
+                    showGameOver('science');
+                }
+                document.getElementById('science-status').innerText = `Match Score: ${currentScienceXP} XP`;
+                updateWalletUI();
+            }, 1800);
+        }
+
+        // --- محرك الرياضيات ---
+        function generateMathQuestion() {
+            currentMathNum1 = Math.floor(Math.random() * 50) + 1;
+            currentMathNum2 = Math.floor(Math.random() * 50) + 1;
+            currentMathAnswer = currentMathNum1 + currentMathNum2;
+            document.getElementById('math-question').innerText = `${currentMathNum1} + ${currentMathNum2}`;
+            document.getElementById('math-answer').value = '';
+            isMathInitialized = true;
+        }
+
+        function checkMathAnswer() {
+            const userAns = parseInt(document.getElementById('math-answer').value);
+            if(userAns === currentMathAnswer) {
+                eduCoins += 50;
+                currentMathXP += 10;
+                triggerFeedbackBanner('math-game', 'math-feedback', 'correct');
+            } else {
+                mathHearts--;
+                triggerFeedbackBanner('math-game', 'math-feedback', 'wrong');
+            }
+
+            setTimeout(() => {
+                if(mathHearts <= 0) {
+                    showGameOver('math');
+                }
+                document.getElementById('math-status').innerText = `Match Score: ${currentMathXP} XP`;
+                updateWalletUI();
+            }, 1800);
+        }
+
+        // --- آلية التخطي الموحدة ---
+        function triggerSkip(type) {
+            if(type === 'science') {
+                if(scienceSkips > 0) {
+                    scienceSkips--;
+                    currentScienceIndex = Math.floor(Math.random() * scienceDatabase.en.length);
+                    loadScienceQuestion();
+                }
+            } else if(type === 'math') {
+                if(mathSkips > 0) {
+                    mathSkips--;
+                    generateMathQuestion();
+                }
+            }
+            updateWalletUI();
+        }
+
+        function updateSkipButtonVisibilityOnPage() {
+            const sciSkipBtn = document.getElementById('btn-science-skip');
+            const mathSkipBtn = document.getElementById('btn-math-skip');
+            if (sciSkipBtn) sciSkipBtn.style.display = (scienceSkips > 0) ? "inline-block" : "none";
+            if (mathSkipBtn) mathSkipBtn.style.display = (mathSkips > 0) ? "inline-block" : "none";
+        }
+
+        // --- نظام المتجر الذكي ---
+        function buyItem(itemType) {
+            if(itemType === 'heart-sci') {
+                if(eduCoins >= 300) { eduCoins -= 300; scienceHearts++; alert("Purchased Science Heart!"); } 
+                else { alert("Insufficient EduCoins! Go play games to earn some."); }
+            }
+            else if(itemType === 'heart-math') {
+                if(eduCoins >= 300) { eduCoins -= 300; mathHearts++; alert("Purchased Math Heart!"); } 
+                else { alert("Insufficient EduCoins! Go play games to earn some."); }
+            }
+            else if(itemType === 'skip-sci') {
+                if(eduCoins >= 200) { eduCoins -= 200; scienceSkips++; alert("Purchased Science Skip Card!"); } 
+                else { alert("Insufficient EduCoins! Go play games to earn some."); }
+            }
+            else if(itemType === 'skip-math') {
+                if(eduCoins >= 200) { eduCoins -= 200; mathSkips++; alert("Purchased Math Skip Card!"); } 
+                else { alert("Insufficient EduCoins! Go play games to earn some."); }
+            }
+            updateWalletUI();
+        }
+
+        function consumeHeartToContinue(type) {
+            if(type === 'science') {
+                if(scienceHearts > 0) {
+                    document.getElementById('science-play-zone').style.display = 'block';
+                    document.getElementById('science-game-over').style.display = 'none';
+                } else {
+                    alert(currentLang === 'en' ? "Go to EduShop to buy lives!" : "اذهب للمتجر لشراء قلوب أولاً!");
+                }
+            } else {
+                if(mathHearts > 0) {
+                    document.getElementById('math-play-zone').style.display = 'block';
+                    document.getElementById('math-game-over').style.display = 'none';
+                } else {
+                    alert(currentLang === 'en' ? "Go to EduShop to buy lives!" : "اذهب للمتجر لشراء قلوب أولاً!");
+                }
+            }
+            updateWalletUI();
+        }
+
+        function fullResetGame(type) {
+            if(type === 'science') {
+                scienceHearts = 3;
+                currentScienceXP = 0;
+                document.getElementById('science-status').innerText = `Match Score: 0 XP`;
+                document.getElementById('science-play-zone').style.display = 'block';
+                document.getElementById('science-game-over').style.display = 'none';
+                currentScienceIndex = Math.floor(Math.random() * scienceDatabase.en.length);
+                loadScienceQuestion();
+            } else {
+                mathHearts = 3;
+                currentMathXP = 0;
+                document.getElementById('math-status').innerText = `Match Score: 0 XP`;
+                document.getElementById('math-play-zone').style.display = 'block';
+                document.getElementById('math-game-over').style.display = 'none';
+                generateMathQuestion();
+            }
+            updateWalletUI();
+        }
+
+        window.onload = () => {
+            updateWalletUI();
+        };
+    </script>
+</body>
+</html>
